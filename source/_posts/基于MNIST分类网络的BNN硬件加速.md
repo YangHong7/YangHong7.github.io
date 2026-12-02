@@ -3,8 +3,8 @@ title: 基于MNIST分类网络的BNN硬件加速
 date: 2026-09-06
 aside: false
 katex: true
-description: 。
-cover: /img/columns/bnn_mnist.jpg
+description: 从神经网络训练、参数导出到 Verilog 实现，记录一次 BNN 硬件加速的完整实践。
+cover: /assets/images/columns/bnn_mnist.jpg
 tags:
   - BNN
   - Verilog

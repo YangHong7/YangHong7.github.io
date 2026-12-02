@@ -3,7 +3,7 @@ title: FIFO笔记
 date: 2026-07-20
 aside: false
 description: 记录同步与异步 FIFO 的结构、空满判断、指针设计及仿真验证。
-cover: "/img/posts/Pasted image 20260720120551.png"
+cover: "/assets/images/posts/Pasted image 20260720120551.png"
 tags:
   - FIFO
   - 存储器设计
@@ -23,13 +23,13 @@ full和empty可以采用组合逻辑判断输出，此时读写和指针移动�
 
 考虑RAM读写冲突的可能性，读和写在同一地址的情况只有两种，满和空时同时读写。我写的代码时保守型的FIFO，在以上两种情况下对操作的处理分别是只读不写、只写不读，对数据起到充分缓冲。
 
-<img src="/img/posts/Pasted%20image%2020260720163126.png" width="586"/>
+<img src="/assets/images/posts/Pasted%20image%2020260720163126.png" width="586"/>
 
 
 
-<img src="/img/posts/Pasted%20image%2020260720161633.png" width="679"/>
+<img src="/assets/images/posts/Pasted%20image%2020260720161633.png" width="679"/>
 
-<img src="/img/posts/Pasted%20image%2020260720161707.png" width="688"/>
+<img src="/assets/images/posts/Pasted%20image%2020260720161707.png" width="688"/>
 
 
 
@@ -54,11 +54,11 @@ count_next = count + wr_fire - rd_fire;
 
 FWFT模式空满信号延时两个周期，IP设置深度是实际大小会增加2
 
-<img src="/img/posts/Pasted%20image%2020260720120551.png" width="697"/>
+<img src="/assets/images/posts/Pasted%20image%2020260720120551.png" width="697"/>
 
 
 #### 异步FIFO的设计和仿真
 
-<img src="/img/posts/Pasted%20image%2020260720161818.png" width="671"/>
+<img src="/assets/images/posts/Pasted%20image%2020260720161818.png" width="671"/>
 
-<img src="/img/posts/Pasted%20image%2020260720161916.png" width="684"/>
+<img src="/assets/images/posts/Pasted%20image%2020260720161916.png" width="684"/>

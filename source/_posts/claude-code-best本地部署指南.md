@@ -3,7 +3,7 @@ title: Claude Code Best (CCB) 本地部署与使用
 date: 2026-07-25
 aside: false
 description: 在本地部署 CCB，并连接 DeepSeek API 与 VS Code 的配置和维护指南。
-cover: /img/columns/tools-workflow.jpg
+cover: /assets/images/columns/tools-workflow.jpg
 tags:
   - CCB
   - AI 工具

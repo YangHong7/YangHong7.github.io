@@ -3,7 +3,7 @@ title: Openlane工具链部署和使用
 date: 2026-07-17
 aside: false
 description: 从 WSL2 与 Docker 环境搭建，到综合、STA 和布局布线的完整实践流程。
-cover: /img/columns/digital-ic.jpg
+cover: /assets/images/columns/digital-ic.jpg
 tags:
   - Openlane
   - EDA

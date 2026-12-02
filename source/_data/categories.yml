@@ -1,0 +1,12 @@
+- name: 数字 IC
+  description: 数字电路设计、验证与实现
+  cover: /assets/images/columns/digital-ic-sketch.jpg
+- name: 量化
+  description: GGUF、ggml 与模型量化
+  cover: /assets/images/columns/quantization-cover.png
+- name: 工具
+  description: 开发环境、工具与工作流
+  cover: /assets/images/columns/tools-sketch.jpg
+- name: 想法
+  description: 随笔与生活记录
+  cover: /assets/images/columns/thoughts-sketch.jpg

@@ -1,0 +1,18 @@
+startIndex: 0
+tracks:
+  - id: liangbo-xiju
+    title: 喜剧
+    artist: 梁博
+    status: audio
+    src: /assets/audio/liangbo-xiju.flac
+    externalUrl: /assets/audio/liangbo-xiju.flac
+    sourceLabel: 音频文件
+    note: ""
+  - id: liangbo-diandao-mengxiang
+    title: 颠倒梦想
+    artist: 梁博
+    status: audio
+    src: /assets/audio/liangbo-diandao-mengxiang.mp3
+    externalUrl: /assets/audio/liangbo-diandao-mengxiang.mp3
+    sourceLabel: 音频文件
+    note: ""

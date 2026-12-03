@@ -81,7 +81,7 @@ function renderImages(){
 }
 function editPhoto(image){
  if(!state.albums.length){message('请先在相册管理中新建一个相册。',true);return;}
- const photo=image.photo||{src:image.url,title:image.name.replace(/\.[^.]+$/,''),album:$('#image-album-filter').value};
+ const photo=image.photo||{src:image.url,title:'',album:$('#image-album-filter').value};
  const photoForm=$('#photo-form');for(const name of ['src','title','subtitle','date','location'])photoForm.elements.namedItem(name).value=photo[name]?String(photo[name]).slice(0,name==='date'?10:Infinity):'';
  $('#photo-album').value=state.albums.some(a=>a.id===photo.album)?photo.album:state.albums[0].id;
  $('#photo-thumbnail').src='/__admin/image?key='+encodeURIComponent(image.key);$('#photo-editor').showModal();
@@ -95,7 +95,7 @@ async function loadAlbums(){await bootstrap();const images=await api('images');$
 }
 function editAlbum(album={}){const albumForm=$('#album-form');for(const name of ['id','title','description','notice'])albumForm.elements.namedItem(name).value=album[name]||'';$('#album-editor-title').textContent=album.id?'编辑相册':'新建相册';$('#album-editor').showModal();}
 async function useImage(image,mode){if(!state.current){message('请先选择或新建文章/随笔，再选择配图。',true);return;}await showPage(state.current.kind,{keep:true});if(mode==='cover')field('cover').value=image.url;else insert('!['+image.name.replace(/[\[\]]/g,'')+']('+image.displayUrl+')\n');state.picker=null;dirty();message(mode==='cover'?'封面已选择，记得保存文章。':'图片已插入，记得保存文章。');}
-function editPhoto(image){const photo=image.photo||{src:image.url,title:image.name.replace(/\.[^.]+$/,'')};const photoForm=$('#photo-form');for(const name of ['src','title','subtitle','date','location'])photoForm.elements.namedItem(name).value=photo[name]?String(photo[name]).slice(0,name==='date'?10:Infinity):'';$('#photo-thumbnail').src='/__admin/image?key='+encodeURIComponent(image.key);$('#photo-editor').showModal();}
+function editPhoto(image){const photo=image.photo||{src:image.url,title:''};const photoForm=$('#photo-form');for(const name of ['src','title','subtitle','date','location'])photoForm.elements.namedItem(name).value=photo[name]?String(photo[name]).slice(0,name==='date'?10:Infinity):'';$('#photo-thumbnail').src='/__admin/image?key='+encodeURIComponent(image.key);$('#photo-editor').showModal();}
 async function loadTrash(){const items=await api('trash');$('#trash-list').replaceChildren();for(const item of items){const row=node('div','trash-row'),text=node('div');text.append(node('strong','',item.title),node('small','',(item.kind==='album'?'相册':item.kind==='gallery'?'相册照片':'文件')+' · '+new Date(item.at).toLocaleString('zh-CN')));row.append(text,button('恢复',async()=>{await api('restore',{id:item.id});await bootstrap();await loadTrash();message('内容已恢复');}));$('#trash-list').append(row);}if(!items.length)$('#trash-list').append(node('div','empty','回收站是空的。'));}
 document.querySelectorAll('[data-page]').forEach(el=>el.addEventListener('click',()=>showPage(el.dataset.page,{keep:['images','albums','trash'].includes(el.dataset.page)}).catch(e=>message(e.message,true))));
 $('#search').addEventListener('input',renderDocuments);$('#image-search').addEventListener('input',renderImages);$('#image-album-filter').addEventListener('change',()=>{if(state.albums.some(a=>a.id===$('#image-album-filter').value))$('#upload-album').value=$('#image-album-filter').value;renderImages();});

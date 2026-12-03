@@ -8,7 +8,7 @@ title: 关于
 
 这里记录学习过程中的笔记与心得，也放一些照片，写写生活中的想法。
 
-## 正在学习
+## 技术栈
 
 <div class="topic-tags"><span>Verilog</span><span>SystemVerilog</span><span>数字 IC</span><span>模型量化</span><span>硬件加速</span></div>
 

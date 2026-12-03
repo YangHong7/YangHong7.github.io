@@ -131,8 +131,6 @@
     const track=tracks[index];
     select('#track-title').textContent=track.title;
     select('#track-artist').textContent=track.artist;
-    select('#track-source').textContent=track.sourceLabel || (track.status==='external'?'网易云收听':'歌曲来源');
-    select('#track-source').href=track.externalUrl;
     select('#track-current').textContent='0:00';select('#track-duration').textContent='0:00';
     seek.value=0;seek.disabled=true;
     select('#music-volume').disabled=track.status==='external';
@@ -150,7 +148,7 @@
     loadTimer=setTimeout(()=>{
       if(token!==generation||!loading)return;
       generation++;audio.pause();audio.removeAttribute('src');audio.load();loading=false;
-      feedback.textContent='音源加载超时，可以切换下一首或到歌曲来源收听。';updatePlayback();
+      feedback.textContent='音源加载超时，可以切换下一首。';updatePlayback();
     },15000);
     try{
       await audio.play();if(token!==generation)return;

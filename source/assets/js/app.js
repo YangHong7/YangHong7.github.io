@@ -216,11 +216,11 @@ function photoMeta(photo) {
 function photoCard(photo, index) {
   const metadata = photoMeta(photo);
   return `<figure class="gallery-item">
-    <button type="button" class="photo-tile" data-photo="${index}" aria-label="查看照片：${esc(photo.title)}">
+    <button type="button" class="photo-tile" data-photo="${index}" aria-label="${esc(photo.title ? '查看照片：' + photo.title : '查看照片')}">
       <img src="${esc(photo.src)}" alt="${esc(photo.title)}" loading="lazy">
     </button>
     <figcaption class="photo-caption">
-      <strong>${esc(photo.title)}</strong>
+      ${photo.title ? `<strong>${esc(photo.title)}</strong>` : ''}
       ${photo.subtitle ? `<span>${esc(photo.subtitle)}</span>` : ''}
       ${metadata ? `<span class="photo-meta">${esc(metadata)}</span>` : ''}
     </figcaption>
@@ -243,9 +243,9 @@ function gallery(selected) {
       const cover=album.cover||entries[0]?.src;
       return '<a class="panel album-card" href="#gallery/'+encodeURIComponent(album.id)+'">'+(cover?'<img src="'+esc(cover)+'" alt="'+esc(album.title)+'" loading="lazy">':'<div class="album-placeholder">暂无照片</div>')+'<div class="album-copy"><h2>'+esc(album.title)+'</h2><span>'+entries.length+' 张</span></div></a>';
     };
-    const firstAlbums=albums.slice(0,4).map(albumCard).join('');
-    const moreAlbums=albums.length>4?'<button class="album-more" id="album-more" type="button" aria-expanded="false" aria-controls="album-overflow">&gt;&gt; 更多 <span>'+ (albums.length-4) +'</span></button>':'';
-    const overflow=albums.length>4?'<div class="album-strip album-overflow" id="album-overflow" hidden>'+albums.slice(4).map(albumCard).join('')+'</div>':'';
+    const firstAlbums=albums.slice(0,3).map(albumCard).join('');
+    const moreAlbums=albums.length>3?'<button class="album-more" id="album-more" type="button" aria-expanded="false" aria-controls="album-overflow">&gt;&gt; 更多 <span>'+ (albums.length-3) +'</span></button>':'';
+    const overflow=albums.length>3?'<div class="album-strip album-overflow" id="album-overflow" hidden>'+albums.slice(3).map(albumCard).join('')+'</div>':'';
     galleryScope=photos.map((photo,index)=>({index,time:photoSortTime(photo)})).sort((a,b)=>b.time-a.time||b.index-a.index).map(entry=>entry.index);
     galleryNotice=SITE_DATA.gallery.notice||'';
     const latest=galleryScope.map(index=>photoCard(photos[index],index)).join('');
@@ -541,10 +541,10 @@ function showPhoto() {
   const photo = photos[photoIndex];
   if (!photo) return;
   $('#large-photo').src = photo.src;
-  $('#large-photo').alt = photo.title;
+  $('#large-photo').alt = photo.title || '';
   const photoNotice=SITE_DATA.gallery.albums?.find(album=>album.id===photo.album)?.notice||galleryNotice;
   const metadata = [`${galleryScope.indexOf(photoIndex) + 1} / ${galleryScope.length}`, photoMeta(photo)].filter(Boolean).join(' · ');
-  $('#photo-caption').innerHTML = `<strong>${esc(photo.title)}</strong>
+  $('#photo-caption').innerHTML = `${photo.title ? `<strong>${esc(photo.title)}</strong>` : ''}
     ${photo.subtitle ? `<span>${esc(photo.subtitle)}</span>` : ''}
     <span>${esc(metadata)}</span>
     ${photoNotice ? `<small class="photo-source-note">${esc(photoNotice)}</small>` : ''}`;

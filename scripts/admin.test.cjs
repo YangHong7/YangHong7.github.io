@@ -37,6 +37,7 @@ test('本地面板完整 CRUD、冲突保护、引用保护与回收恢复',asyn
   assert.equal((await request('upload',{name:'replacement.png',data:png,replaceKey:image.key,revision:protectedImage.revision})).status,409);
   assert.equal((await request('image-grade',{key:image.key,grade:'A',confirmS:true})).status,409);
   write('_data/site.yml','title: 测试\n');
+  r=await request('gallery',{src:image.url,title:'',subtitle:'说明'});assert.equal(r.status,200);assert.equal(r.value.photo.title,'');
   r=await request('gallery',{src:image.url,title:'测试相册',subtitle:'说明',date:'2026-12-03'});assert.equal(r.status,200);
   assert.equal((await request('delete',{kind:'image',key:image.key})).status,409);
   const defaultAlbum=(await request('bootstrap')).value.gallery.albums[0].id;

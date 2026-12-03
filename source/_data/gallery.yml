@@ -2,30 +2,63 @@ title: 自然与远方
 notice: 手机摄影
 photos:
   - src: /assets/images/gallery/1755610225034-1796230070556-091f0d.jpg
-    title: 1755610225034-1796230070556-091f0d
-    subtitle: 长沙杜甫江阁
+    title: 长沙杜甫江阁
     location: 长沙杜甫江阁
+    album: default
   - src: /assets/images/gallery/1759724233372-1796230070664-c4246d.jpg
-    title: 1759724233372-1796230070664-c4246d
-    subtitle: 武康
+    title: 武康
     location: 上海武康路
+    album: default
   - src: /assets/images/gallery/1761359193203-1796230070781-52a9dd.jpg
-    title: 1761359193203-1796230070781-52a9dd
-    subtitle: 远东大道
+    title: 远东大道
     location: 仙林校区
+    album: default
   - src: /assets/images/gallery/1786786980025-1796230071082-ad9bef.jpg
-    title: 1786786980025-1796230071082-ad9bef
-    subtitle: 白金汉宫
+    title: 白金汉宫
     location: 伦敦
+    album: default
   - src: /assets/images/gallery/IMG_20260504_152954-1796230071558-a73def.jpg
-    title: IMG_20260504_152954-1796230071558-a73def
-    subtitle: 在20岁
+    title: 在20岁
     location: 紫峰
+    album: default
+    subtitle: 20秒的绿灯，是否预示着20岁时的顺利
   - src: /assets/images/gallery/1786787391548-1796230071206-1304c5.jpg
-    title: 1786787391548-1796230071206-1304c5
-    subtitle: 白金汉宫外
+    title: 白金汉宫外
     location: 伦敦
+    album: default
   - src: /assets/images/gallery/1761983802544-1796230070963-6d3096.jpg
-    title: 1761983802544-1796230070963-6d3096
-    subtitle: 如画
+    title: 如画
     location: 仙林校区
+    album: default
+  - src: /assets/images/gallery/1759821308989-1796313003896-2de533.jpg
+    title: 千佛山远眺
+    album: default
+    subtitle: 层次感
+    location: 济南千佛山
+  - src: /assets/images/gallery/1788769734162-1796313004109-28c804.jpg
+    title: 南京-秋
+    album: default
+    subtitle: 摄于科学园到图书馆的斜坡
+    location: 仙林校区
+  - src: /assets/images/gallery/1791098123783-1796313004204-415b93.jpg
+    title: 在紫峰
+    album: default
+    subtitle: 紫峰78楼
+    location: 紫峰
+  - src: /assets/images/gallery/1791277775049-1796313004304-71a2a8.jpg
+    title: 德基奥莱建筑
+    album: default
+    location: 德基奥莱
+  - src: /assets/images/gallery/IMG_20261003_175503-1796313004467-510f2e.jpg
+    title: 禄口机场的10:30分
+    album: default
+    location: 禄口国际机场
+  - src: /assets/images/gallery/IMG_20261120_134052-1796313004689-c89a38.jpg
+    title: 远东大道-秋
+    album: default
+    location: 仙林校区
+albums:
+  - id: default
+    title: 寻觅
+    notice: 手机摄影
+    description: ''

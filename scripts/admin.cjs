@@ -113,7 +113,7 @@ function createAdmin({root,onChange=()=>{}}){
   if(grade==='C'&&data.album&&!gallery().albums.some(a=>a.id===data.album))fail(400,'目标相册不存在');
   const folder=grade==='C'?'gallery':grade==='B'?'notes':grade==='S'?'fixed':'posts';
   const key='assets/images/'+folder+'/'+stem+'-'+Date.now()+'-'+crypto.randomBytes(3).toString('hex')+ext;
-  atomic(imagePath(key),bytes,true);markGrade(key,grade);if(grade==='C'&&data.album){const value=gallery();value.photos.push({src:'/'+key,title:path.basename(data.name,ext),album:data.album});writeGallery(value);}onChange();return {key,url:'/'+key,displayUrl:urlFor(key)};
+  atomic(imagePath(key),bytes,true);markGrade(key,grade);if(grade==='C'&&data.album){const value=gallery();value.photos.push({src:'/'+key,title:'',album:data.album});writeGallery(value);}onChange();return {key,url:'/'+key,displayUrl:urlFor(key)};
  }
  async function body(req){let size=0;const chunks=[];for await(const chunk of req){size+=chunk.length;if(size>18*1024*1024)fail(413,'上传内容太大');chunks.push(chunk);}try{return JSON.parse(Buffer.concat(chunks).toString('utf8'));}catch{fail(400,'请求数据无效');}}
  function json(res,status,data){res.writeHead(status,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});res.end(JSON.stringify(data));}
@@ -150,9 +150,8 @@ function createAdmin({root,onChange=()=>{}}){
    }
    if(route==='/__admin/api/gallery'){
     const value=gallery(),src=String(data.src||'');imagePath(src.replace(/^\//,''));if(!fs.existsSync(imagePath(src.slice(1))))fail(400,'请先上传照片');
-    if(!String(data.title||'').trim())fail(400,'请填写照片标题');
     const album=data.album||value.photos.find(p=>p.src===src)?.album||value.albums[0]?.id;if(!value.albums.some(a=>a.id===album))fail(400,'请选择有效相册');
-    const index=value.photos.findIndex(p=>p.src===src),photo={...(index>=0?value.photos[index]:{}),src,album,title:String(data.title).trim()};
+    const index=value.photos.findIndex(p=>p.src===src),photo={...(index>=0?value.photos[index]:{}),src,album,title:String(data.title||'').trim()};
     for(const field of ['subtitle','date','location']){if(String(data[field]||'').trim())photo[field]=String(data[field]).trim();else delete photo[field];}
     if(index<0)value.photos.push(photo);else value.photos[index]=photo;writeGallery(value);return json(res,200,{photo});
    }

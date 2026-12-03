@@ -9,3 +9,6 @@ email: yanghong.ee.nju@outlook.com
 home_image: /assets/images/home.jpg
 avatar: /assets/images/avatar.jpg
 # 本机开发预览时添加音频；默认发布构建不包含本地音频。
+
+# 页脚访问统计，由 Vercount 保存数据；设为 false 可关闭。
+visit_statistics: true

@@ -18,6 +18,11 @@
       });
     }, {threshold: 0, rootMargin: '0px 0px 40px 0px'});
     cards.forEach((card,index) => {
+      // 首屏直接可见，只对滚动进入视口的卡片添加渐入。
+      if (card.getBoundingClientRect().top < innerHeight) {
+        card.classList.add('is-visible');
+        return;
+      }
       card.style.setProperty('--reveal-delay', `${Math.min(index % 3 * 45,90)}ms`);
       card.classList.add('reveal-card');
       observer.observe(card);

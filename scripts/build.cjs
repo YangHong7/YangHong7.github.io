@@ -1,6 +1,9 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const yaml = require('js-yaml');
+const { createHash } = require('node:crypto');
+const { spawnSync } = require('node:child_process');
+const vm = require('node:vm');
 const katex = require('katex');
 const { Marked } = require('marked');
 
@@ -41,7 +44,7 @@ function build({root=path.resolve(__dirname,'..'),includeAudio=false}={}) {
   const source=path.join(root,'source'),output=path.resolve(root,'dist');
   if(path.dirname(output)!==path.resolve(root)||path.basename(output)!=='dist'||(fs.existsSync(output)&&fs.lstatSync(output).isSymbolicLink()))throw new Error('拒绝清理非项目 dist 目录');
   const data=name=>yaml.load(fs.readFileSync(path.join(source,'_data',name+'.yml'),'utf8').replace(/^\uFEFF/,''));
-  const site=data('site'),categories=data('categories')||[],gallery=require('./gallery-model.cjs').normalizeGallery(data('gallery')||{photos:[]}),music=data('music')||{tracks:[]};
+  const site={...data('site')},categories=data('categories')||[],gallery=require('./gallery-model.cjs').normalizeGallery(data('gallery')||{photos:[]}),music=data('music')||{tracks:[]};
   const base=site.base||'/';
   if(!/^\/(?:[A-Za-z0-9_-]+\/)*$/.test(base))throw new Error('site.yml 的 base 必须是 / 或 /仓库名/');
   const used=new Set();
@@ -74,11 +77,52 @@ function build({root=path.resolve(__dirname,'..'),includeAudio=false}={}) {
   fs.cpSync(path.join(source,'assets'),path.join(output,'assets'),{recursive:true,filter:src=>!path.relative(path.join(source,'assets'),src).split(path.sep).includes('audio')&&!fs.lstatSync(src).isSymbolicLink()});
   const write=(file,text)=>fs.writeFileSync(path.join(output,file),text.replaceAll('/assets/',base+'assets/'));
   const escape=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-  write('index.html',fs.readFileSync(path.join(source,'index.html'),'utf8').replace(/\{\{site\.(\w+)\}\}/g,(_,key)=>escape(site[key])));
-  write('assets/data/posts.js','// 自动生成：请编辑 source/_posts 或 source/_notes 中的 Markdown。\nwindow.POSTS = '+JSON.stringify(posts,null,2)+';\nwindow.NOTES = '+JSON.stringify(notes,null,2)+';\nwindow.PAGES = '+JSON.stringify(pages,null,2)+';\n');
+  const digest = value => createHash('sha256').update(value).digest('hex').slice(0,16);
+  // 保留原图，只为浏览器生成较小的展示版本。
+  if (/^\/assets\/images\/[^?#]+\.(?:jpe?g|png|webp)$/i.test(site.home_image || '')) {
+    const original = path.resolve(source, '.' + site.home_image);
+    if (original.startsWith(path.resolve(source) + path.sep) && fs.existsSync(original)) {
+      const imageUrl = '/assets/generated/home-' + digest(fs.readFileSync(original)) + '.webp';
+      const imageOutput = path.join(output, imageUrl.slice(1));
+      fs.mkdirSync(path.dirname(imageOutput), {recursive:true});
+      const result = spawnSync(process.execPath, [path.join(__dirname,'optimize-image.cjs'), original, imageOutput], {encoding:'utf8'});
+      if (result.error || result.status !== 0) throw new Error('背景图压缩失败：' + (result.error?.message || result.stderr));
+      site.home_image = imageUrl;
+    }
+  }
+  const bodies = new Map();
+  const indexPost = post => {
+    const {html, ...entry} = post;
+    const key = digest(post.id + '\n' + html);
+    const file = 'assets/data/articles/' + key + '.json';
+    if (!bodies.has(key)) {
+      fs.mkdirSync(path.join(output,'assets/data/articles'),{recursive:true});
+      write(file, JSON.stringify({id:post.id,html}));
+      bodies.set(key,true);
+    }
+    return {...entry, cover: !post.explicitCover ? site.home_image || post.cover : post.cover, bodyUrl:'/' + file};
+  };
+  const postIndex = posts.map(indexPost), noteIndex = notes.map(indexPost);
+  let indexHtml = fs.readFileSync(path.join(source,'index.html'),'utf8').replace(/\{\{site\.(\w+)\}\}/g,(_,key)=>escape(site[key]));
+  const viewsFile = path.join(source,'assets/js/views.js');
+  if (fs.existsSync(viewsFile)) {
+    const homeHtml = vm.runInNewContext(fs.readFileSync(viewsFile,'utf8') + '\nhome();', {
+      POSTS:postIndex, NOTES:noteIndex, PAGES:pages, SITE_DATA:{site,categories,gallery}
+    }, {timeout:5000});
+    indexHtml = indexHtml.replace('<main id="app"></main>', '<main id="app" data-prerendered="home">' + homeHtml + '</main>');
+  }
+  if (site.home_image) indexHtml = indexHtml.replace('</head>', '<link rel="preload" as="image" href="' + escape(site.home_image) + '" fetchpriority="high"></head>');
+
+  write('assets/data/posts.js','// 自动生成：请编辑 source/_posts 或 source/_notes 中的 Markdown。\nwindow.POSTS = '+JSON.stringify(postIndex)+';\nwindow.NOTES = '+JSON.stringify(noteIndex)+';\nwindow.PAGES = '+JSON.stringify(pages,null,2)+';\n');
   write('assets/data/site.js','// 自动生成：请编辑 source/_data 中的 YAML。\nwindow.SITE_DATA = '+JSON.stringify({site,categories,gallery},null,2)+';\n');
   write('assets/data/music.js','// 自动生成：请编辑 source/_data/music.yml。\nwindow.MUSIC_CONFIG = '+JSON.stringify({...music,tracks},null,2)+';\n');
   for(const file of fs.readdirSync(path.join(output,'assets/js'))){const target=path.join(output,'assets/js',file);fs.writeFileSync(target,fs.readFileSync(target,'utf8').replaceAll('/assets/',base+'assets/'));}
+  // 内容变化时使用新地址，避免缓存中的脚本与新数据混用。
+  indexHtml = indexHtml.replace(/(src|href)="(\/assets\/[^"?]+\.(?:js|css))"/g, (match,attr,url) => {
+    const file=path.join(output,url.slice(1));
+    return fs.existsSync(file) ? attr + '="' + url + '?v=' + digest(fs.readFileSync(file)) + '"' : match;
+  });
+  write('index.html', indexHtml);
   fs.writeFileSync(path.join(output,'.nojekyll'),'');
   return {posts:posts.length,notes:notes.length,output};
 }

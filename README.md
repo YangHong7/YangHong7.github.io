@@ -137,42 +137,24 @@ npm run preview
 
 默认发布构建不包含本地音频，发布包中的歌单会自动去掉这些条目；若没有可播曲目，隐藏音乐角。`dev` 可以播放 `source/assets/audio/` 的两首本地音频。音频目录已被 Git 忽略，避免日常 `git add .` 将其一起提交。
 
-## 5. 首次接回你现有的 GitHub 仓库
+## 5. GitHub Pages 部署与分支
 
-**以下步骤尚未替你执行，也没有 push。** 新目录目前没有 `.git`；你原来的仓库已经有 `source` 源码分支。确认新版满意后，可让本目录接续那个分支的历史：
+当前使用 `main` 保存网站源码并自动发布。`source` 保留迁移前的新版源码快照；日常更新在 `main` 上进行，不需要再切回 `source`。
 
-```powershell
-cd D:\new_homepage
-git init -b source
-git remote add origin git@github.com:YangHong7/YangHong7.github.io.git
-git fetch origin source
-git reset --mixed origin/source
-git status
-```
+GitHub 仓库为 [YangHong7.github.io](https://github.com/YangHong7/YangHong7.github.io)。Settings → Pages → Build and deployment → Source 使用 **GitHub Actions**；默认分支为 `main`，`github-pages` 环境允许 `main` 部署。
 
-这里 `reset --mixed` 的用途是接上已有历史和索引，**不会覆盖本目录文件**；不要改成 `--hard`。随后 `git status` 会显示：旧工程文件被移除、新源码目录被加入，这是从旧博客工程迁移到当前工程的差异。先检查差异，再提交：
+发布流程：推送 `main` → npm ci → npm test → npm run build → 上传 dist → 部署 GitHub Pages。`dist/` 是自动生成的产物，不直接提交到仓库。
+
+在另一台电脑继续维护时：
 
 ```powershell
-git add .
-git diff --cached --stat
-git commit -m "Migrate blog to Markdown source workflow"
-git push -u origin source
+git clone https://github.com/YangHong7/YangHong7.github.io.git
+cd YangHong7.github.io
+npm ci
+npm run dev
 ```
 
-不使用强制推送。如果远程在 fetch 后又有新提交，应先合并远程更新。
-
-然后在 GitHub 的 `YangHong7.github.io` 仓库：
-
-1. 打开 Settings → Pages。
-2. 将 Build and deployment → Source 设置为 **GitHub Actions**。
-3. 到 Actions 运行 `Build and deploy GitHub Pages` 工作流，或再次推送 `source` 分支。
-4. 若 `github-pages` 环境原来限制只能从 `main` 部署，需要允许 `source` 分支。
-
-此后无需再手动将静态文件 push 到 `main`；旧 `main` 分支暂时保留，发布由 Actions 接管。流程为：推送 `source` → npm ci → 测试 → build → 上传 dist → GitHub Pages 部署。
-
-工作流依据：[GitHub Pages 自定义工作流官方文档](https://docs.github.com/en/pages/getting-started-with-github-pages/using-custom-workflows-with-github-pages)。
-
-如果选择使用一个全新的空 GitHub 仓库，则不执行 fetch/reset，改用新仓库的 remote 地址。当前配置针对 `YangHong7.github.io` 的根站点；若部署到 `用户名.github.io/仓库名/`，须把 `source/_data/site.yml` 的 `base` 改成 `/仓库名/`。
+旧网页产物和新版源码的历史均保留在合并提交中，迁移未使用强制推送。
 
 ## 6. 配置完成后，每次更新只做这些
 
@@ -186,7 +168,7 @@ npm run build
 git add .
 git diff --cached --stat
 git commit -m "Add new post"
-git push origin source
+git push origin main
 ```
 
 最后在 GitHub Actions 查看本次运行是否成功。`dist/` 和 `node_modules/` 不提交，源码、Markdown、图片和 package-lock.json 要提交。

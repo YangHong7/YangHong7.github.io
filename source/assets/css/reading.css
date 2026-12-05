@@ -219,3 +219,21 @@
 @media (prefers-reduced-motion:reduce) {
   .reading-toc-link,.reading-notice { transition:none; }
 }
+
+/* 随笔正文沿用统一阅读布局，以纸纹和铅字作为更浓的一层。 */
+.journal-article{--note-ink:#302f29;--note-muted:#777268;--note-rule:#d5d0c2;--note-paper:#f2f1e9}
+.journal-article .article-card{background:var(--note-paper) url('/assets/images/paper-grain.svg') repeat;border-color:var(--note-rule);border-radius:9px;box-shadow:0 4px 18px #39332609}
+.journal-article .article-heading h1{font-family:'JournalLetterpress','STZhongsong','SimSun',serif;font-size:36px;font-weight:400;font-synthesis:none;letter-spacing:.025em;color:var(--note-ink);line-height:1.5}
+.journal-article .article-heading{border-color:var(--note-rule);margin-bottom:28px;padding-bottom:24px}
+.journal-article .post-meta{color:var(--note-muted)}
+.journal-article .prose{font-family:var(--journal-body-font,'JournalLetterpress'),'STSong','Songti SC','SimSun',serif;font-size:20px;font-weight:400;font-synthesis:none;line-height:2.05;letter-spacing:.025em;color:var(--note-ink)}
+.journal-article .prose p{margin:0 0 1.25em}
+.journal-article .prose h2,.journal-article .prose h3,.journal-article .prose h4{font-family:inherit;font-weight:400;color:var(--note-ink);border-color:var(--note-rule);line-height:1.65}
+.journal-article .prose strong{font-weight:700}
+.journal-article .prose blockquote{border-color:#a69d89;background:#a69d8910;color:var(--note-muted)}
+.journal-article .prose hr,.journal-article .article-end{border-color:var(--note-rule)}
+.journal-article .article-end{font-size:13px;color:var(--note-muted)}
+.journal-article .article-tags .tag{background:#a69d8918;color:var(--note-muted)}
+.journal-article .reading-toc-panel{background:var(--note-paper);border-color:var(--note-rule)}
+:root[data-theme=dark] .journal-article{--note-ink:#e4ded1;--note-muted:#b4aa99;--note-rule:#514b40;--note-paper:#292823}
+@media(max-width:650px){.journal-article .article-heading h1{font-size:29px}.journal-article .prose{font-size:18px;line-height:1.95}}

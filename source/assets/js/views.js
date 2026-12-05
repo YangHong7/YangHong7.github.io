@@ -197,14 +197,23 @@ function tagsPage(selected) {
   return `<div class="page-shell tags-page">${blogLayout(heading + archive, { profileOnly: true })}</div>`;
 }
 
-function journalEntry(note) { return postCard(note); }
+function journalEntry(note, index) {
+  return `<article class="paper-entry">
+    <span class="paper-number" aria-hidden="true">${String(index + 1).padStart(2, '0')}</span>
+    <div class="paper-entry-body">
+      <header class="paper-entry-heading"><h2><a href="${articleHref(note)}">${esc(note.title)}</a></h2><time datetime="${esc(note.date)}">${formatDate(note.date)}</time></header>
+      ${note.description ? `<p class="paper-excerpt">${esc(note.description)}</p>` : ''}
+      <footer class="paper-entry-footer"><div class="paper-tags">${note.tags.map(tag => `<a href="${tagHref(tag)}">${esc(tag)}</a>`).join('')}</div><a class="paper-read" href="${articleHref(note)}">阅读全文 <span aria-hidden="true">→</span></a></footer>
+    </div>
+  </article>`;
+}
 
 function life() {
   const feed = NOTES.length
-    ? `<div class="journal-feed">${NOTES.map(journalEntry).join('')}</div>`
-    : '<section class="panel empty-state">还没有随笔。</section>';
+    ? `<div class="paper-feed">${NOTES.map(journalEntry).join('')}</div>`
+    : '<p class="paper-empty">还没有随笔。</p>';
   return `<div class="page-shell journal-shell">
-    ${blogLayout(pageHeading('随笔', '偶尔放下技术，写写生活。') + feed, { profileOnly: true })}
+    ${blogLayout('<section class="journal-paper">' + pageHeading('随笔', '偶尔放下技术，写写生活。') + feed + '</section>', { profileOnly: true })}
   </div>`;
 }
 

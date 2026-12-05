@@ -53,3 +53,30 @@ test('文章正文请求合并、复用缓存，失败后可重试',async()=>{
  fail=true;const retry={id:'sample',bodyUrl:'/assets/data/articles/retry.json'};
  await assert.rejects(load(retry));fail=false;await load(retry);assert.equal(retry.html,'<p>正文</p>');assert.equal(requests,3);
 });
+
+test('随笔印刷字体只发布字形子集，新增标题自动更新',()=>{
+ const root=fs.mkdtempSync(path.join(os.tmpdir(),'yanghong-font-test-'));
+ const write=(name,text)=>{const file=path.join(root,name);fs.mkdirSync(path.dirname(file),{recursive:true});fs.writeFileSync(file,text);};
+ try{
+  write('source/_data/site.yml','title: Test\nbase: /demo/');write('source/_data/categories.yml','[]');write('source/_data/gallery.yml','photos: []');write('source/_data/music.yml','tracks: []');
+  write('source/assets/js/app.js','');write('source/index.html','<head></head><main id="app"></main>');
+  for(const name of ['source.ttf','LICENSE.txt','NOTICE.txt']){const target=path.join(root,'scripts/fonts/huiwen-mincho',name);fs.mkdirSync(path.dirname(target),{recursive:true});fs.copyFileSync(path.join(__dirname,'fonts/huiwen-mincho',name),target);}
+  const note=title=>'---\ntitle: '+title+'\ndate: 2026-12-05\n---\n正文';
+  write('source/_notes/note.md',note('人生'));build({root});
+  const generated=path.join(root,'dist/assets/generated');
+  const first=fs.readdirSync(generated).find(name=>name.startsWith('journal-letterpress-')&&name.endsWith('.woff2'));
+  const bytes=fs.readFileSync(path.join(generated,first));assert.equal(bytes.toString('ascii',0,4),'wOF2');assert.ok(bytes.length<100000);
+  assert.equal(fs.existsSync(path.join(generated,'source.ttf')),false);
+  assert.match(fs.readFileSync(path.join(generated,'journal-font.css'),'utf8'),/\/demo\/assets\/generated\/journal-letterpress-/);
+  assert.match(fs.readFileSync(path.join(root,'dist/index.html'),'utf8'),/journal-font\.css\?v=/);
+  const readIndex=()=>{const c={window:{}};vm.runInNewContext(fs.readFileSync(path.join(root,'dist/assets/data/posts.js'),'utf8'),c);return c.window.NOTES[0];};
+  const firstNote=readIndex();assert.ok(firstNote.bodyFontFamily.startsWith('JournalNote_'));
+  assert.match(firstNote.bodyFontCss,/^\/demo\/assets\/generated\/journal-body-/);
+  const indexHtml=fs.readFileSync(path.join(root,'dist/index.html'),'utf8');assert.ok(!indexHtml.includes(firstNote.bodyFontCss));
+  write('source/_notes/note.md',note('人生')+'\n新的想法');build({root});
+  const updatedNote=readIndex();assert.notEqual(updatedNote.bodyFontCss,firstNote.bodyFontCss);
+  assert.ok(fs.readdirSync(generated).includes(first));
+  write('source/_notes/note.md',note('月亮'));build({root});
+  const next=fs.readdirSync(generated).find(name=>name.endsWith('.woff2'));assert.notEqual(first,next);
+ }finally{if(path.dirname(root)!==os.tmpdir()||!path.basename(root).startsWith('yanghong-font-test-'))throw Error('Unexpected cleanup path');fs.rmSync(root,{recursive:true,force:true});}
+});

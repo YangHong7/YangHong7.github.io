@@ -1,0 +1,8 @@
+汇文明朝体（符号修正版）
+原作者：特里王；符号修正：bosswnx
+字体文件来源：https://github.com/bosswnx/huiwenmincho-improved
+原作者发布页：https://zhuanlan.zhihu.com/p/344103391
+上游许可：同目录 LICENSE.txt（CC0 1.0）；上游说明：UPSTREAM.md
+字体文件 SHA256：90bb5b835fd5841a46fa8fca4fe1c82aeb4b9c02be15eadc3effc60dad4fef58
+
+原始字体只参与构建，不发布到网站。构建器按随笔标题与数字自动生成 WOFF2 子集，不修改原始字形。网站显示名：JournalLetterpress。

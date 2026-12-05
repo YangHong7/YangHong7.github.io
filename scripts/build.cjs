@@ -113,6 +113,38 @@ function build({root=path.resolve(__dirname,'..'),includeAudio=false}={}) {
   }
   if (site.home_image) indexHtml = indexHtml.replace('</head>', '<link rel="preload" as="image" href="' + escape(site.home_image) + '" fetchpriority="high"></head>');
 
+  // 标题字体为全站小子集；随笔正文按篇生成，只在打开该篇时加载。
+  const journalFontSource=path.join(root,'scripts/fonts/huiwen-mincho/source.ttf');
+  if (fs.existsSync(journalFontSource)) {
+    const sourceBytes=fs.readFileSync(journalFontSource), generated=new Map();
+    const subsetFont = (content, prefix) => {
+      const text=[...new Set([...content])].sort().join('');
+      const stamp=digest(Buffer.concat([sourceBytes,Buffer.from(text)]));
+      const url='/assets/generated/'+prefix+'-'+stamp+'.woff2';
+      if (!generated.has(url)) {
+        const fontOutput=path.join(output,url.slice(1));
+        fs.mkdirSync(path.dirname(fontOutput),{recursive:true});
+        const result=spawnSync(process.execPath,[path.join(__dirname,'subset-journal-font.cjs')],{input:JSON.stringify({source:journalFontSource,output:fontOutput,text}),encoding:'utf8',timeout:60000});
+        if(result.error||result.status!==0)throw Error('随笔字体生成失败：'+(result.error?.message||result.stderr));
+        generated.set(url,true);
+      }
+      return {url,stamp};
+    };
+    const characters='随笔0123456789./-ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz';
+    const titleFont=subsetFont(characters+notes.map(note=>note.title).join(''),'journal-letterpress');
+    write('assets/generated/journal-font.css','@font-face{font-family:JournalLetterpress;src:url("'+titleFont.url+'") format("woff2");font-weight:400;font-style:normal;font-display:swap}');
+    for(const note of notes){
+      const bodyFont=subsetFont(characters+note.title+note.description+note.html.replace(/<[^>]*>/g,''),'journal-body');
+      const family='JournalNote_'+bodyFont.stamp;
+      const cssUrl='/assets/generated/journal-body-'+bodyFont.stamp+'.css';
+      write(cssUrl.slice(1),'@font-face{font-family:'+family+';src:url("'+bodyFont.url+'") format("woff2");font-weight:400;font-style:normal;font-display:swap}');
+      for(const entry of [...postIndex,...noteIndex].filter(entry=>entry.id===note.id)){
+        entry.bodyFontFamily=family;entry.bodyFontCss=cssUrl;entry.bodyFontUrl=bodyFont.url;
+      }
+    }
+    for(const name of ['LICENSE.txt','NOTICE.txt'])fs.copyFileSync(path.join(path.dirname(journalFontSource),name),path.join(output,'assets/generated/journal-font-'+name));
+    indexHtml=indexHtml.replace('</head>','<link rel="stylesheet" href="/assets/generated/journal-font.css"></head>');
+  }
   write('assets/data/posts.js','// 自动生成：请编辑 source/_posts 或 source/_notes 中的 Markdown。\nwindow.POSTS = '+JSON.stringify(postIndex)+';\nwindow.NOTES = '+JSON.stringify(noteIndex)+';\nwindow.PAGES = '+JSON.stringify(pages,null,2)+';\n');
   write('assets/data/site.js','// 自动生成：请编辑 source/_data 中的 YAML。\nwindow.SITE_DATA = '+JSON.stringify({site,categories,gallery},null,2)+';\n');
   write('assets/data/music.js','// 自动生成：请编辑 source/_data/music.yml。\nwindow.MUSIC_CONFIG = '+JSON.stringify({...music,tracks},null,2)+';\n');

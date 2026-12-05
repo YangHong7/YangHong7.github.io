@@ -65,7 +65,7 @@ function article(id) {
   const updated = post.updated && String(post.updated).slice(0, 10) !== String(post.date).slice(0, 10)
     ? `<span>·</span><time datetime="${esc(post.updated)}">更新于 ${formatDate(post.updated)}</time>`
     : '';
-  return `<div class="article-shell" data-article-id="${esc(post.id)}">
+  return `<div class="article-shell${post.kind === 'note' ? ' journal-article' : ''}" data-article-id="${esc(post.id)}">
     <div class="article-breadcrumb">
       <a href="${esc(backHref)}" class="article-back" data-article-back>${post.kind === 'note' ? '随笔' : '文章'}</a>
       <span>/</span><a href="${categoryHref(post.category)}">${esc(post.category)}</a>
@@ -120,6 +120,16 @@ function restoreRouteScroll(route) {
   }
 }
 
+const noteFontStyles = new Set();
+function prepareNoteFont(post) {
+  if (!post?.bodyFontCss || noteFontStyles.has(post.bodyFontCss)) return;
+  const link = document.createElement('link');
+  link.rel = 'stylesheet';
+  link.href = post.bodyFontCss;
+  link.onerror = () => noteFontStyles.delete(post.bodyFontCss);
+  document.head.append(link);
+  noteFontStyles.add(post.bodyFontCss);
+}
 let renderVersion = 0;
 const articleRequests = new Map();
 async function loadArticleBody(post) {
@@ -142,7 +152,7 @@ async function loadArticleBody(post) {
   post.html = await articleRequests.get(post.bodyUrl);
 }
 function articleLoading(post, failed = false) {
-  return '<div class="article-shell"><section class="panel article-card"><header class="article-heading"><h1>' + esc(post.title) + '</h1></header><p role="status">' + (failed ? '正文暂时未能加载，请重试。' : '正在加载正文…') + '</p>' + (failed ? '<button class="outline-button" data-retry-article>重新加载</button>' : '') + '</section></div>';
+  return '<div class="article-shell' + (post.kind === 'note' ? ' journal-article' : '') + '"><section class="panel article-card"><header class="article-heading"><h1>' + esc(post.title) + '</h1></header><p role="status">' + (failed ? '正文暂时未能加载，请重试。' : '正在加载正文…') + '</p>' + (failed ? '<button class="outline-button" data-retry-article>重新加载</button>' : '') + '</section></div>';
 }
 
 async function render() {
@@ -175,6 +185,7 @@ async function render() {
   const post = route.page === 'article'
     ? [...POSTS, ...NOTES].find(item => item.id === route.selected)
     : null;
+  prepareNoteFont(post);
   const app = $('#app');
   const prerendered = !previousRoute && route.page === 'home' && app.dataset.prerendered === 'home';
   if (post && typeof post.html !== 'string' && post.bodyUrl) {
@@ -191,6 +202,7 @@ async function render() {
   }
   if (!prerendered) app.innerHTML = routes[route.page]();
   app.removeAttribute('data-prerendered');
+  if (post?.kind === 'note' && post.bodyFontFamily) app.querySelector('.journal-article')?.style.setProperty('--journal-body-font', post.bodyFontFamily);
   const activePage = route.page === 'article' ? (post?.kind === 'note' ? 'life' : 'notes') : route.page;
   document.querySelectorAll('[data-nav]').forEach(link => {
     const active = link.dataset.nav === activePage;

@@ -151,7 +151,7 @@ function categoryPage(selected) {
     return `<div class="page-shell category-detail">${blogLayout(banner + list, { profileOnly: true })}</div>`;
   }
   const cards = categories.map(category => `<a class="panel category-card" href="${categoryHref(category.name)}">
-    <div class="category-cover"><img src="${esc(category.cover)}" alt="${esc(category.name)}专栏封面" loading="lazy"></div>
+    <div class="category-cover"><img src="${esc(category.cover || '/assets/images/columns/digital-ic-sketch.jpg')}" alt="${esc(category.name)}专栏封面" loading="lazy"></div>
     <div class="category-copy">
       <h2>${esc(category.name)}<span>${POSTS.filter(post => post.category === category.name).length} 篇</span></h2>
       <p>${esc(category.description)}</p>

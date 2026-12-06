@@ -79,14 +79,20 @@ function createAdmin({root,onChange=()=>{}}){
  function markGrade(key,grade){if(!['S','A','B','C'].includes(grade))fail(400,'图片等级无效');const value=media();value.images=value.images||{};value.images[key]={...(value.images[key]||{}),grade};const file=safe('_data/media.yml');if(fs.existsSync(file))backup('_data/media.yml',fs.readFileSync(file));atomic(file,yaml.dump(value,{lineWidth:-1,noRefs:true}));}
  function hasImage(text,key){try{text=decodeURI(text);}catch{}return text.includes('/'+key);}
  function classification(key){
-  const roles=new Set(),reasons=[];
+  const roles=new Set(),reasons=[],placements=[];
+  const place=(grade,kind,label,extra={})=>placements.push({grade,kind,label,...extra});
   const siteFile=safe('_data/site.yml');const site=fs.existsSync(siteFile)?yaml.load(fs.readFileSync(siteFile,'utf8')):{};
   const categories=yaml.load(fs.readFileSync(safe('_data/categories.yml'),'utf8'))||[];
   if([site?.avatar,site?.home_image,...categories.map(c=>c.cover)].some(value=>value&&hasImage(String(value),key))||key.startsWith('assets/images/columns/')||/^assets\/images\/(?:avatar|home)\./.test(key)){roles.add('S');reasons.push('首页 / 头像 / 栏目等固定资源');}
+  if(site?.home_image&&hasImage(String(site.home_image),key))place('S','site','首页背景');
+  if(site?.avatar&&hasImage(String(site.avatar),key))place('S','site','网站头像');
+  for(const category of categories)if(category.cover&&hasImage(String(category.cover),key))place('S','column','栏目封面',{category:category.name});
   for(const dir of ['_posts','_notes'])for(const file of walk(path.join(source,dir)).filter(f=>f.endsWith('.md'))){
    try{const {meta,body}=readFrontMatter(fs.readFileSync(file,'utf8'),relative(file));
-    if(meta.cover&&hasImage(String(meta.cover),key)){roles.add('S');reasons.push('《'+meta.title+'》封面');}
-    if(hasImage(body,key)){const grade=dir==='_notes'?'B':'A';roles.add(grade);reasons.push('《'+meta.title+'》'+(grade==='B'?'随笔配图':'文章插图'));}
+    const doc={documentKey:relative(file),title:String(meta.title||path.basename(file,'.md')),categories:[...new Set([meta.category,...(Array.isArray(meta.categories)?meta.categories:[meta.categories])].filter(Boolean).map(String))]};
+    if(!doc.categories.length)doc.categories=[dir==='_notes'?'想法':'未分类'];
+    if(meta.cover&&hasImage(String(meta.cover),key)){roles.add('S');place('S',dir==='_notes'?'note-cover':'post-cover',dir==='_notes'?'随笔封面':'文章首图',doc);reasons.push('《'+meta.title+'》封面');}
+    if(hasImage(body,key)){const grade=dir==='_notes'?'B':'A';roles.add(grade);place(grade,'document',grade==='B'?'随笔配图':'文章插图',doc);reasons.push('《'+meta.title+'》'+(grade==='B'?'随笔配图':'文章插图'));}
    }catch{}
   }
   const value=gallery(),photo=value.photos.find(p=>p.src==='/'+key);if(photo){roles.add('C');reasons.push('相册：'+(value.albums.find(a=>a.id===photo.album)?.title||'未归类'));}
@@ -94,7 +100,7 @@ function createAdmin({root,onChange=()=>{}}){
   const fixed=roles.has('S');
   const fallback=key.startsWith('assets/images/gallery/')?'C':key.startsWith('assets/images/notes/')?'B':key.startsWith('assets/images/posts/')?'A':'S';
   const grade=fixed?'S':manual||['A','B','C'].find(g=>roles.has(g))||fallback;
-  return {grade,fixed,protected:grade==='S',roles:[...roles],reasons};
+  return {grade,fixed,protected:grade==='S',roles:[...roles],reasons,placements};
  }
  function listImages(){const album=gallery();return walk(path.join(source,'assets/images')).filter(f=>imageTypes[path.extname(f).toLowerCase()]).map(file=>{const key=relative(file),url='/'+key;return {key,url,displayUrl:urlFor(key),name:path.basename(file),size:fs.statSync(file).size,revision:hash(fs.readFileSync(file)),refs:refs(key),photo:album.photos.find(p=>p.src===url)||null,...classification(key)};});}
  function upload(data){
@@ -115,6 +121,7 @@ function createAdmin({root,onChange=()=>{}}){
   const key='assets/images/'+folder+'/'+stem+'-'+Date.now()+'-'+crypto.randomBytes(3).toString('hex')+ext;
   atomic(imagePath(key),bytes,true);markGrade(key,grade);if(grade==='C'&&data.album){const value=gallery();value.photos.push({src:'/'+key,title:'',album:data.album});writeGallery(value);}onChange();return {key,url:'/'+key,displayUrl:urlFor(key)};
  }
+ const categoryAdmin=require('./category-admin.cjs').createCategoryAdmin({safe,walk,relative,backup,atomic,trash,onChange});
  async function body(req){let size=0;const chunks=[];for await(const chunk of req){size+=chunk.length;if(size>18*1024*1024)fail(413,'上传内容太大');chunks.push(chunk);}try{return JSON.parse(Buffer.concat(chunks).toString('utf8'));}catch{fail(400,'请求数据无效');}}
  function json(res,status,data){res.writeHead(status,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});res.end(JSON.stringify(data));}
  async function handle(req,res){
@@ -132,12 +139,16 @@ function createAdmin({root,onChange=()=>{}}){
     res.writeHead(200,{'Content-Type':imageTypes[path.extname(file).toLowerCase()],'Cache-Control':'no-cache','X-Content-Type-Options':'nosniff'});return fs.createReadStream(file).pipe(res);
    }
    if(req.method==='GET'&&route==='/__admin/api/bootstrap')return json(res,200,{token,categories:yaml.load(fs.readFileSync(safe('_data/categories.yml'),'utf8')),gallery:gallery(),documents:listDocs()});
+   if(req.method==='GET'&&route==='/__admin/api/categories')return json(res,200,categoryAdmin.publicState());
    if(req.method==='GET'&&route==='/__admin/api/document')return json(res,200,readDoc(url.searchParams.get('key')||''));
    if(req.method==='GET'&&route==='/__admin/api/images')return json(res,200,listImages());
-   if(req.method==='GET'&&route==='/__admin/api/trash')return json(res,200,walk(localDir('trash')).filter(f=>f.endsWith('.json')).map(f=>{const {id,at,key,kind,photo,album}=JSON.parse(fs.readFileSync(f));return {id,at,key,kind,title:album?.title||photo?.title||key};}).sort((a,b)=>b.at.localeCompare(a.at)));
+   if(req.method==='GET'&&route==='/__admin/api/trash')return json(res,200,walk(localDir('trash')).filter(f=>f.endsWith('.json')).map(f=>{const {id,at,key,kind,photo,album,category}=JSON.parse(fs.readFileSync(f));return {id,at,key,kind,title:category?.name||album?.title||photo?.title||key};}).sort((a,b)=>b.at.localeCompare(a.at)));
    if(req.method!=='POST')fail(404,'接口不存在');
    if(req.headers['x-admin-token']!==token||!String(req.headers['content-type']||'').startsWith('application/json'))fail(403,'管理会话已过期，请刷新面板');
    const data=await body(req);
+   if(route==='/__admin/api/category-save')return json(res,200,categoryAdmin.save(data));
+   if(route==='/__admin/api/category-delete')return json(res,200,categoryAdmin.remove(data));
+   if(route==='/__admin/api/category-reorder')return json(res,200,categoryAdmin.reorder(data));
    if(route==='/__admin/api/document')return json(res,200,saveDoc(data));
    if(route==='/__admin/api/preview')return json(res,200,{html:renderMarkdown(String(data.body||''),!!data.katex)});
    if(route==='/__admin/api/upload')return json(res,200,upload(data));
@@ -183,7 +194,8 @@ function createAdmin({root,onChange=()=>{}}){
     if(!/^[a-f0-9-]{36}$/.test(data.id))fail(400,'回收记录无效');
     const recordFile=path.join(localDir('trash'),data.id+'.json');if(!fs.existsSync(recordFile))fail(404,'回收记录不存在');
     const record=JSON.parse(fs.readFileSync(recordFile));
-    if(record.kind==='album'){const value=gallery();if(value.albums.some(a=>a.id===record.album.id))fail(409,'相册已存在');value.albums.push(record.album);writeGallery(value);}
+    if(record.kind==='category'){categoryAdmin.restore(record);}
+    else if(record.kind==='album'){const value=gallery();if(value.albums.some(a=>a.id===record.album.id))fail(409,'相册已存在');value.albums.push(record.album);writeGallery(value);}
     else if(record.kind==='gallery'){if(!record.photo.src.startsWith('/')||!fs.existsSync(imagePath(record.photo.src.slice(1))))fail(409,'图片文件已删除，请先恢复图片文件，再恢复相册条目');const value=gallery();record.photo.album=record.photo.album||value.albums[0]?.id;if(!value.albums.some(a=>a.id===record.photo.album))fail(409,'请先恢复所属相册');if(value.photos.some(p=>p.src===record.photo.src))fail(409,'相册中已存在这张照片');value.photos.splice(Math.min(record.index,value.photos.length),0,record.photo);writeGallery(value);}
     else{const file=record.key.startsWith('assets/images/')?imagePath(record.key):documentPath(record.key);if(fs.existsSync(file))fail(409,'原位置已有文件，未覆盖；请先处理同名内容');const bytes=Buffer.from(record.data,'base64');if(record.key.endsWith('.md'))validDocument(bytes.toString('utf8'),record.key);atomic(file,bytes,true);onChange();}
     fs.unlinkSync(recordFile);return json(res,200,{restored:true});

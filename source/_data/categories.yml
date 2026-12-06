@@ -1,8 +1,8 @@
 - name: 数字 IC
   description: 数字电路设计、验证与实现
   cover: /assets/images/columns/digital-ic-sketch.jpg
-- name: 量化
-  description: GGUF、ggml 与模型量化
+- name: 加速器
+  description: LLM；模型例化；NPU；脉动阵列；RISC-V
   cover: /assets/images/columns/quantization-cover.png
 - name: 工具
   description: 开发环境、工具与工作流
@@ -10,3 +10,8 @@
 - name: 想法
   description: 随笔与生活记录
   cover: /assets/images/columns/thoughts-sketch.jpg
+- name: Transformer
+  description: |-
+    主要关于LLM基础等。
+    虽然初心是想干点ASIC的，但是AI时代面前貌似不得不入局；& 我是什么都不懂的小白
+  cover: /assets/images/fixed/屏幕截图-2026-12-07-000938-1796573415986-b2e200.png

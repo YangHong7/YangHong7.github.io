@@ -34,6 +34,16 @@ test('本地面板完整 CRUD、冲突保护、引用保护与回收恢复',asyn
   write('_data/site.yml','title: 测试\navatar: '+image.url+'\n');
   const protectedImage=(await request('images')).value.find(item=>item.key===image.key);
   assert.equal(protectedImage.grade,'S');assert.equal(protectedImage.fixed,true);
+  assert.ok(protectedImage.placements.some(p=>p.grade==='S'&&p.label==='网站头像'));
+  write('_posts/owner.md','---\ntitle: 配图归属测试\ndate: 2026-12-01\ncategories: [硬件, 量化]\ncover: '+image.url+'\n---\n![插图]('+image.displayUrl+')');
+  write('_notes/owner.md','---\ntitle: 随笔配图归属\ndate: 2026-12-01\n---\n![图片]('+image.url+')');
+  const shared=(await request('images')).value.find(item=>item.key===image.key);
+  assert.deepEqual(shared.placements.find(p=>p.grade==='A').categories,['硬件','量化']);
+  assert.equal(shared.placements.find(p=>p.grade==='A').documentKey,'_posts/owner.md');
+  assert.equal(shared.placements.find(p=>p.kind==='post-cover').title,'配图归属测试');
+  assert.deepEqual(shared.placements.find(p=>p.grade==='B').categories,['想法']);
+  assert.equal(shared.grade,'S');
+  fs.unlinkSync(path.join(root,'source/_posts/owner.md'));fs.unlinkSync(path.join(root,'source/_notes/owner.md'));
   assert.equal((await request('upload',{name:'replacement.png',data:png,replaceKey:image.key,revision:protectedImage.revision})).status,409);
   assert.equal((await request('image-grade',{key:image.key,grade:'A',confirmS:true})).status,409);
   write('_data/site.yml','title: 测试\n');
@@ -71,4 +81,41 @@ test('本地面板完整 CRUD、冲突保护、引用保护与回收恢复',asyn
   assert.equal((await request('trash')).value.length,0);
   const {meta,body}=require('./build.cjs').readFrontMatter(fs.readFileSync(path.join(root,'source/_posts/original.md'),'utf8'),'original');assert.equal(meta.slug,'stable-link');assert.equal(body.trim(),'新正文');
  }finally{await new Promise(resolve=>server.close(resolve));if(path.dirname(root)!==os.tmpdir()||!path.basename(root).startsWith('yanghong-admin-test-'))throw Error('Unexpected cleanup');fs.rmSync(root,{recursive:true,force:true});}
+});
+
+test('栏目管理新增、改名同步、排序、引用保护和回收恢复',async()=>{
+ const root=fs.mkdtempSync(path.join(os.tmpdir(),'yanghong-category-test-'));
+ const write=(key,text)=>{const file=path.join(root,'source',key);fs.mkdirSync(path.dirname(file),{recursive:true});fs.writeFileSync(file,text);};
+ const {readFrontMatter}=require('./build.cjs'),yaml=require('js-yaml');
+ write('_data/categories.yml','- name: 数字 IC\n  description: 原介绍\n  english: DIGITAL IC\n- name: 生活\n');write('_data/gallery.yml','photos: []');
+ write('_posts/tech.md','---\r\ntitle: 技术文章\r\ndate: 2026-12-01\r\ncategory: 数字 IC\r\nslug: keep-link\r\naside: false\r\ncustom: preserved\r\n---\r\n\r\n## 正文\r\n\r\n不改正文 $& 与分类文字 数字 IC。\r\n');
+ write('_notes/life.md','---\ntitle: 随笔\ndate: 2026-12-01\ncategories: [生活, 数字 IC]\n---\n原随笔');
+ write('_notes/default.md','---\ntitle: 默认分类\ndate: 2026-12-01\ncategories: []\n---\n默认随笔');
+ write('assets/images/posts/cover.png',Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/l9sAAAAASUVORK5CYII=','base64'));
+ const server=http.createServer(createAdmin({root}).handle);await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+ const base='http://127.0.0.1:'+server.address().port;let token;
+ const request=async(route,data)=>{const r=await fetch(base+'/__admin/api/'+route,{method:data===undefined?'GET':'POST',headers:data===undefined?{}:{'Content-Type':'application/json','X-Admin-Token':token,Origin:base},body:data===undefined?undefined:JSON.stringify(data)});return {status:r.status,value:await r.json()};};
+ const state=async()=>(await request('categories')).value;
+ try{
+  token=(await request('bootstrap')).value.token;
+  let current=await state();assert.equal(current.categories.find(c=>c.name==='数字 IC').postCount,1);assert.equal(current.categories.find(c=>c.name==='数字 IC').noteCount,1);
+  const bodyBefore=readFrontMatter(fs.readFileSync(path.join(root,'source/_posts/tech.md'),'utf8'),'tech').body;
+  let r=await request('category-save',{revision:current.revision,name:'摄影',description:'照片与记录',cover:'/assets/images/posts/cover.png'});assert.equal(r.status,200);
+  assert.equal((await request('category-save',{revision:current.revision,name:'过期窗口'})).status,409);
+  current=await state();assert.equal((await request('category-save',{revision:current.revision,name:'摄影'})).status,409);
+  assert.equal((await request('category-save',{revision:current.revision,name:'坏封面',cover:'https://example.com/a.jpg'})).status,400);
+  const image=(await request('images')).value.find(i=>i.key.endsWith('cover.png'));assert.equal(image.fixed,true);assert.equal(image.grade,'S');
+  r=await request('category-save',{revision:current.revision,originalName:'数字 IC',name:'硬件 $&',description:'新介绍',cover:''});assert.equal(r.status,200);assert.equal(r.value.renamedDocuments,2);
+  const after=readFrontMatter(fs.readFileSync(path.join(root,'source/_posts/tech.md'),'utf8'),'tech');assert.equal(after.meta.category,'硬件 $&');assert.equal(after.meta.slug,'keep-link');assert.equal(after.meta.aside,false);assert.equal(after.meta.custom,'preserved');assert.equal(after.body,bodyBefore);
+  const columns=yaml.load(fs.readFileSync(path.join(root,'source/_data/categories.yml'),'utf8'));assert.equal(columns.find(c=>c.name==='硬件 $&').english,'DIGITAL IC');
+  assert.deepEqual(readFrontMatter(fs.readFileSync(path.join(root,'source/_notes/life.md'),'utf8'),'note').meta.categories,['生活','硬件 $&']);
+  current=await state();assert.equal((await request('category-delete',{revision:current.revision,name:'硬件 $&'})).status,409);
+  r=await request('category-save',{revision:current.revision,originalName:'想法',name:'日常',cover:''});assert.equal(r.status,200);assert.deepEqual(readFrontMatter(fs.readFileSync(path.join(root,'source/_notes/default.md'),'utf8'),'note').meta.categories,['日常']);
+  current=await state();const names=current.categories.map(c=>c.name).reverse();r=await request('category-reorder',{revision:current.revision,names});assert.equal(r.status,200);assert.deepEqual(r.value.categories.map(c=>c.name),names);
+  assert.equal((await request('category-reorder',{revision:r.value.revision,names:['摄影','摄影']})).status,400);
+  current=await state();write('_posts/tech.md',fs.readFileSync(path.join(root,'source/_posts/tech.md'),'utf8')+'新内容');assert.equal((await request('category-delete',{revision:current.revision,name:'摄影'})).status,409);
+  current=await state();r=await request('category-delete',{revision:current.revision,name:'摄影'});assert.equal(r.status,200);const id=r.value.id;assert.ok(fs.existsSync(path.join(root,'source/assets/images/posts/cover.png')));
+  const trash=(await request('trash')).value.find(x=>x.id===id);assert.equal(trash.kind,'category');assert.equal(trash.title,'摄影');
+  assert.equal((await request('restore',{id})).status,200);assert.ok((await state()).categories.some(c=>c.name==='摄影'));
+ }finally{await new Promise(resolve=>server.close(resolve));if(path.dirname(root)!==os.tmpdir()||!path.basename(root).startsWith('yanghong-category-test-'))throw Error('Unexpected cleanup');fs.rmSync(root,{recursive:true,force:true});}
 });

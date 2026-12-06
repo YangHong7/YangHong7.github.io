@@ -1,7 +1,7 @@
 ---
 title: ggml 量化格式的 bit 级解析
-date: 2026-09-18
-updated: 2026-10-02
+date: 2026-09-18T00:00:00.000Z
+updated: 2026-10-02T00:00:00.000Z
 aside: false
 katex: true
 description: 从 LLM 量化、对称与非对称量化、位宽与误差出发，解析 Q、K-Quant 与 IQ 的 block 布局和实际 bpw。
@@ -12,7 +12,7 @@ tags:
   - llama.cpp
   - 模型量化
 categories:
-  - 量化
+  - 加速器
 ---
 
 最近老板要求做点混合精度的工作，于是特意梳理了一下ggml 规则下的各种量化格式。说来惭愧，量化看了几个星期了，到这里才发现连 llama.cpp 都没怎么听过，后面还得专门学一下 Qwen 的架构 😵。一入电子深似海，从此无知常相伴，只能继续摸爬滚打去liao。

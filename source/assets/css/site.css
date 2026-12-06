@@ -1165,3 +1165,12 @@ dialog::backdrop { background: #142336cc; backdrop-filter: blur(5px); }
 .panel,.post-card{border-radius:9px}
 .page-heading h1,.post-copy h2,.article-heading h1,.category-copy h2,.tag-archive h2{font-family:'STZhongsong','华文中宋','Songti SC','SimSun',serif;letter-spacing:.015em}
 .journal-paper{border-radius:9px}
+
+/* 文章按需使用的图注与参考文献，不影响普通 Markdown 图片。 */
+.prose .article-figure { margin: 28px 0; }
+.prose .article-figure img { display: block; margin: 0 auto; max-width: 100%; }
+.prose .article-figure figcaption { margin-top: 10px; text-align: center; font-size: 13px; line-height: 1.7; color: var(--muted); }
+.prose .article-references { list-style: none; counter-reset: reference; padding-left: 0; font-size: 14px; }
+.prose .article-references li { counter-increment: reference; position: relative; padding-left: 30px; margin: 14px 0; scroll-margin-top: calc(var(--header-height) + 24px); }
+.prose .article-references li::before { content: '[' counter(reference) ']'; position: absolute; left: 0; color: var(--muted); }
+.prose .article-references li > span { display: block; color: var(--muted); font-size: 12px; }

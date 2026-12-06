@@ -57,6 +57,11 @@ photos:
     title: 远东大道-秋
     album: default
     location: 仙林校区
+  - src: /assets/images/gallery/IMG_20250228_194137-1796230071328-cd864d.jpg
+    album: default
+    title: '"星星"和"月亮"'
+    subtitle: 熙南里某处
+    location: 熙南里
 albums:
   - id: default
     title: 寻觅

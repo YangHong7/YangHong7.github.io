@@ -62,6 +62,26 @@ photos:
     title: '"星星"和"月亮"'
     subtitle: 熙南里某处
     location: 熙南里
+  - src: /assets/images/gallery/1756464154861-1796835552263-204bbf.jpg
+    title: 演唱会视角
+    album: default
+    location: 上海虹桥
+  - src: /assets/images/gallery/IMG_20250921_182524-1796835552412-d2a5e3.jpg
+    title: 草地音乐节
+    album: default
+    location: 仙林校区
+  - src: /assets/images/gallery/IMG_20251004_121039-1796835552612-ec85e4.jpg
+    title: 画里画外
+    album: default
+    location: 青岛
+  - src: /assets/images/gallery/IMG_20260403_183741-1796835552752-d619ab.jpg
+    title: ''
+    album: default
+    location: 紫峰
+  - src: /assets/images/gallery/mmexport1757692502151-1796835552786-9ef912.jpg
+    title: 地铁口
+    album: default
+    location: 仙林校区
 albums:
   - id: default
     title: 寻觅

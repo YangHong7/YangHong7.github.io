@@ -80,3 +80,22 @@ test('随笔印刷字体只发布字形子集，新增标题自动更新',()=>{
   const next=fs.readdirSync(generated).find(name=>name.endsWith('.woff2'));assert.notEqual(first,next);
  }finally{if(path.dirname(root)!==os.tmpdir()||!path.basename(root).startsWith('yanghong-font-test-'))throw Error('Unexpected cleanup path');fs.rmSync(root,{recursive:true,force:true});}
 });
+
+
+test('发布音频开关同时控制歌单与二进制文件复制',()=>{
+ const root=fs.mkdtempSync(path.join(os.tmpdir(),'yanghong-audio-test-'));
+ const write=(name,text)=>{const file=path.join(root,'source',name);fs.mkdirSync(path.dirname(file),{recursive:true});fs.writeFileSync(file,text);};
+ const audio=Buffer.from([0,255,128,13,10,1]);
+ try{
+  write('_data/site.yml','title: Test\nbase: /demo/');write('_data/categories.yml','[]');write('_data/gallery.yml','photos: []');
+  write('assets/js/app.js','');write('index.html','<head></head><main id="app"></main>');write('assets/audio/sample.mp3',audio);
+  const config='tracks:\n  - id: sample\n    status: audio\n    src: /assets/audio/sample.mp3\n';
+  const readTracks=()=>{const ctx={window:{}};vm.runInNewContext(fs.readFileSync(path.join(root,'dist/assets/data/music.js'),'utf8'),ctx);return ctx.window.MUSIC_CONFIG.tracks;};
+  write('_data/music.yml','publishAudio: true\n'+config);build({root});
+  assert.equal(readTracks().length,1);assert.equal(readTracks()[0].src,'/demo/assets/audio/sample.mp3');
+  assert.deepEqual(fs.readFileSync(path.join(root,'dist/assets/audio/sample.mp3')),audio);
+  write('_data/music.yml','publishAudio: false\n'+config);build({root});
+  assert.equal(readTracks().length,0);assert.equal(fs.existsSync(path.join(root,'dist/assets/audio/sample.mp3')),false);
+  build({root,includeAudio:true});assert.equal(readTracks().length,1);assert.deepEqual(fs.readFileSync(path.join(root,'dist/assets/audio/sample.mp3')),audio);
+ }finally{if(path.dirname(root)!==os.tmpdir()||!path.basename(root).startsWith('yanghong-audio-test-'))throw Error('Unexpected cleanup path');fs.rmSync(root,{recursive:true,force:true});}
+});

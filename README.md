@@ -135,7 +135,7 @@ npm run preview
 
 `posts.js` 是从 `.md` 生成的浏览器数据，现已输出为有缩进的结构，但 **它仍然是构建产物**。编译会覆盖修改，所以应编辑对应 Markdown。
 
-默认发布构建不包含本地音频，发布包中的歌单会自动去掉这些条目；若没有可播曲目，隐藏音乐角。`dev` 可以播放 `source/assets/audio/` 的两首本地音频。音频目录已被 Git 忽略，避免日常 `git add .` 将其一起提交。
+`source/_data/music.yml` 中的 `publishAudio: true` 会让普通发布构建同时保留本地歌单并复制 `source/assets/audio/` 到 `dist/assets/audio/`。音频目录已纳入 Git，可随 `main` 自动发布；`npm run preview` 也能直接播放构建包中的歌曲。设为 `false` 可恢复仅在 `dev` 中使用本地音频的方式。
 
 ## 5. GitHub Pages 部署与分支
 

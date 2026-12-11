@@ -70,11 +70,12 @@ function build({root=path.resolve(__dirname,'..'),includeAudio=false}={}) {
   notes.sort(sort);
   const pages={};
   for(const file of markdownFiles(path.join(source,'_pages'))){const {meta,body}=readFrontMatter(fs.readFileSync(file,'utf8'),file);const sections=body.split(/^## +/m).slice(1).map(section=>{const newline=section.indexOf('\n');return {title:section.slice(0,newline).trim(),html:renderMarkdown(section.slice(newline+1),meta.katex===true)};});pages[path.basename(file,'.md')]={title:meta.title||'',html:renderMarkdown(body,meta.katex===true),sections};}
-  // 默认发布不携带仅供本机预览的音乐。
+  // 发布开关与文件复制使用同一规则，防止有歌单却没有音频。
+  includeAudio = includeAudio || music.publishAudio === true;
   const tracks=(music.tracks||[]).filter(track=>!String(track.src||'').startsWith('/assets/audio/')||includeAudio);
   fs.rmSync(output,{recursive:true,force:true});
   fs.mkdirSync(path.join(output,'assets/data'),{recursive:true});
-  fs.cpSync(path.join(source,'assets'),path.join(output,'assets'),{recursive:true,filter:src=>!path.relative(path.join(source,'assets'),src).split(path.sep).includes('audio')&&!fs.lstatSync(src).isSymbolicLink()});
+  fs.cpSync(path.join(source,'assets'),path.join(output,'assets'),{recursive:true,filter:src=>(includeAudio||!path.relative(path.join(source,'assets'),src).split(path.sep).includes('audio'))&&!fs.lstatSync(src).isSymbolicLink()});
   const write=(file,text)=>fs.writeFileSync(path.join(output,file),text.replaceAll('/assets/',base+'assets/'));
   const escape=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const digest = value => createHash('sha256').update(value).digest('hex').slice(0,16);
